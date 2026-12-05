@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-main: var(--main);
+  --color-background: var(--background);
+  --color-secondary-background: var(--secondary-background);
+  --color-foreground: var(--foreground);
+  --color-main-foreground: var(--main-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+  --color-status-done: var(--status-done);
+  --color-status-progress: var(--status-progress);
+  --color-status-danger: var(--status-danger);
+  --color-status-success: var(--status-success);
+  --spacing-boxShadowX: 4px;
+  --spacing-boxShadowY: 4px;
+  --spacing-reverseBoxShadowX: -4px;
+  --spacing-reverseBoxShadowY: -4px;
+  --radius-base: 5px;
+  --font-weight-base: 500;
+  --font-weight-heading: 700;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --shadow-shadow: var(--shadow);
+  --shadow: var(--shadow);
+}
+
+:root {
+  --background: hsl(214, 95%, 93%);
+  --secondary-background: oklch(100% 0 0);
+  --main: hsl(217, 100%, 66%);
+  --ring: oklch(0% 0 0);
+  --foreground: oklch(0% 0 0);
+  --main-foreground: oklch(0% 0 0);
+  --border: oklch(0% 0 0);
+  --overlay: oklch(0% 0 0 / 0.8);
+  --shadow: 4px 4px 0px 0px var(--border);
+  --status-done: #1fa971;
+  --status-progress: #f5c518;
+  --status-danger: #d6453d;
+  --status-success: #1fa971;
+}
+
+@layer base {
+  body {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--background);
+    background-image: linear-gradient(
+        90deg,
+        rgba(128, 128, 128, 0.3) 1px,
+        rgba(0, 0, 0, 0) 0px
+      ),
+      linear-gradient(rgba(128, 128, 128, 0.565) 1px, rgba(0, 0, 0, 0) 0px);
+    background-size: 20px 20px;
+    font-weight: var(--font-weight-base);
+    color: var(--foreground);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: var(--font-weight-heading);
+  }
+}
