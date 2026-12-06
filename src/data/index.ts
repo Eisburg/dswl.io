@@ -83,7 +83,7 @@ export function mediaLabel(type: string)
 
   if (type === "mini-series")
   {
-    return "Mini-series"
+    return "Limited"
   }
 
   if (type === "book")
@@ -93,7 +93,12 @@ export function mediaLabel(type: string)
 
   if (type === "game")
   {
-    return "Video game"
+    return "Game"
+  }
+
+  if (type === "comic")
+  {
+    return "Comic"
   }
 
   return type
@@ -104,7 +109,8 @@ function pluralType(type: string, count: number)
   const labels: Record<string, [string, string]> = {
     film: ["film", "films"],
     book: ["book", "books"],
-    game: ["video game", "video games"],
+    comic: ["comic", "comics"],
+    game: ["game", "games"],
   }
 
   const pair = labels[type]

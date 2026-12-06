@@ -1,6 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import {
-  TbBubbleText,
   TbCalendarPlus,
   TbCalendarStar,
   TbProgressAlert,
@@ -31,6 +30,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { hasPopularity, mediaLabel } from "@/data"
 import type { Collection, MediaItem } from "@/data/types"
+import { useHideSpoilers } from "@/hooks/use-hide-spoilers"
 import { formatReleaseDate, formatRuntime } from "@/lib/format"
 import {
   isSortMode,
@@ -48,8 +48,6 @@ import {
 } from "@/lib/watch-status"
 
 const hideExtrasValue = "hide-extras"
-const hideSpoilersValue = "hide-spoilers"
-const filterControlValues = new Set([hideExtrasValue, hideSpoilersValue])
 
 const sortIcons: Partial<Record<SortMode, ReactNode>> = {
   chronological: <TbCalendarStar aria-hidden />,
@@ -143,7 +141,7 @@ function itemMatchesSearch(item: MediaItem, query: string)
 
 function uniqueTypes(items: readonly MediaItem[])
 {
-  const preferred = ["film", "series", "mini-series", "book", "game"]
+  const preferred = ["film", "series", "mini-series", "book", "comic", "game"]
   const present = new Set(items.map((item) => item.type))
   return [
     ...preferred.filter((type) => present.has(type)),
@@ -165,9 +163,9 @@ export function WatchList({
 {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState("")
-  const [typeFilter, setTypeFilter] = useState<string[]>(["all"])
+  const [typeFilter, setTypeFilter] = useState<string[]>([])
   const [hideExtras, setHideExtras] = useState(false)
-  const [hideSpoilers, setHideSpoilers] = useState(false)
+  const { hideSpoilers } = useHideSpoilers()
 
   const modes = sortModes.filter(
     (mode) => mode.id !== "popularity" || hasPopularity(collection.items)
@@ -180,7 +178,27 @@ export function WatchList({
     [collection.items]
   )
   const query = search.trim().toLowerCase()
-  const showAllTypes = typeFilter.includes("all")
+
+  useEffect(() =>
+  {
+    setTypeFilter((current) =>
+    {
+      if (types.length === 0)
+      {
+        return []
+      }
+
+      if (current.length === 0)
+      {
+        return types
+      }
+
+      const currentSet = new Set(current)
+      const kept = current.filter((type) => types.includes(type))
+      const newcomers = types.filter((type) => !currentSet.has(type))
+      return [...kept, ...newcomers]
+    })
+  }, [types])
 
   const searchedItems = useMemo(() =>
   {
@@ -196,47 +214,40 @@ export function WatchList({
         return false
       }
 
-      if (!showAllTypes && !typeFilter.includes(item.type))
+      if (!typeFilter.includes(item.type))
       {
         return false
       }
 
       return true
     })
-  }, [searchedItems, hideExtras, showAllTypes, typeFilter])
+  }, [searchedItems, hideExtras, typeFilter])
 
   const items = sortItems(filteredItems, activeSort)
   const statsItems = collection.items
-  const typeGroupValue = [
-    ...typeFilter,
+  const sortGroupValue = [
+    activeSort,
     ...(hideExtras ? [hideExtrasValue] : []),
-    ...(hideSpoilers ? [hideSpoilersValue] : []),
   ]
 
-  const handleTypeGroupChange = (groupValue: string[]) =>
+  const handleSortGroupChange = (groupValue: string[]) =>
   {
     setHideExtras(groupValue.includes(hideExtrasValue))
-    setHideSpoilers(groupValue.includes(hideSpoilersValue))
 
-    const selectedTypes = groupValue.filter(
-      (value) => value !== "all" && !filterControlValues.has(value)
-    )
-    const clickedAll =
-      groupValue.includes("all") && !typeFilter.includes("all")
-
-    if (clickedAll || selectedTypes.length === 0)
+    const selectedSorts = groupValue.filter((value) => isSortMode(value))
+    if (selectedSorts.length === 1)
     {
-      setTypeFilter(["all"])
+      onSort(selectedSorts[0])
       return
     }
 
-    if (selectedTypes.length === types.length)
+    if (selectedSorts.length > 1)
     {
-      setTypeFilter(["all"])
-      return
+      const nextSort =
+        selectedSorts.find((value) => value !== activeSort) ??
+        selectedSorts[selectedSorts.length - 1]
+      onSort(nextSort)
     }
-
-    setTypeFilter(selectedTypes)
   }
 
   const seen = statsItems.filter((item) =>
@@ -296,13 +307,24 @@ export function WatchList({
 
   const handleFinishItem = (itemId: string) =>
   {
+    const markingFinished = !watchedItemIds.has(itemId)
     onFinishItem(itemId)
-    collapseItem(itemId)
+
+    if (markingFinished)
+    {
+      collapseItem(itemId)
+    }
   }
 
   const handleFinishPart = (item: MediaItem, partId: string) =>
   {
+    const markingFinished = !watchedPartIds.has(partId)
     onFinishPart(partId)
+
+    if (!markingFinished)
+    {
+      return
+    }
 
     const nextPartIds = new Set(watchedPartIds)
     nextPartIds.add(partId)
@@ -357,56 +379,67 @@ export function WatchList({
           className="h-9 w-full rounded-base border-2 border-border bg-background px-3 text-sm outline-none ring-offset-white focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
         />
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full min-w-0 flex-col gap-2">
           <ToggleGroup
             multiple
-            value={typeGroupValue}
+            value={typeFilter}
             spacing={0}
             size="sm"
-            onValueChange={handleTypeGroupChange}
-            className="flex-wrap shadow-shadow"
+            onValueChange={setTypeFilter}
+            className="w-full min-w-0 flex-wrap shadow-shadow"
             aria-label="Filter by type"
           >
-            <ToggleGroupItem value="all">All</ToggleGroupItem>
             {types.map((type) => (
-              <ToggleGroupItem key={type} value={type}>
+              <ToggleGroupItem
+                key={type}
+                value={type}
+                className="min-w-0 flex-1"
+              >
                 {mediaLabel(type)}
               </ToggleGroupItem>
             ))}
-            <ToggleGroupItem value={hideExtrasValue} aria-label="Hide extras">
-              <TbProgressAlert aria-hidden />
-              <span className="hidden sm:inline">Hide extras</span>
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value={hideSpoilersValue}
-              aria-label="Hide spoilers"
-            >
-              <TbBubbleText aria-hidden />
-              <span className="hidden sm:inline">Hide spoilers</span>
-            </ToggleGroupItem>
           </ToggleGroup>
 
           <ToggleGroup
-            value={[activeSort]}
+            multiple
+            value={sortGroupValue}
             spacing={0}
             size="sm"
-            onValueChange={(groupValue) =>
-            {
-              const next = groupValue[0]
-              if (isSortMode(next))
-              {
-                onSort(next)
-              }
-            }}
-            className="flex-wrap shadow-shadow"
+            onValueChange={handleSortGroupChange}
+            className="w-full min-w-0 flex-wrap shadow-shadow"
             aria-label="Sort order"
           >
-            {modes.map((mode) => (
-              <ToggleGroupItem key={mode.id} value={mode.id}>
-                {sortIcons[mode.id]}
-                {mode.label}
-              </ToggleGroupItem>
-            ))}
+            {modes.map((mode) =>
+            {
+              const collapseLabel =
+                (mode.id === "release" && activeSort === "chronological") ||
+                (mode.id === "chronological" && activeSort === "release")
+
+              return (
+                <ToggleGroupItem
+                  key={mode.id}
+                  value={mode.id}
+                  aria-label={mode.label}
+                  className={cn(
+                    "min-w-[40px]",
+                    collapseLabel
+                      ? "flex-none group-data-[spacing=0]/toggle-group:px-0"
+                      : "flex-1"
+                  )}
+                >
+                  {sortIcons[mode.id]}
+                  {collapseLabel ? null : mode.label}
+                </ToggleGroupItem>
+              )
+            })}
+            <ToggleGroupItem
+              value={hideExtrasValue}
+              aria-label="Hide extras"
+              className="min-w-0 flex-1"
+            >
+              <TbProgressAlert aria-hidden />
+              Hide extras
+            </ToggleGroupItem>
           </ToggleGroup>
         </div>
       </Panel>
@@ -458,7 +491,12 @@ export function WatchList({
                           </span>
                         </ItemTitle>
                         <ItemDescription className="opacity-[0.65]">
-                          {formatReleaseDate(item.releaseDate)}
+                          {[
+                            mediaLabel(item.type),
+                            formatReleaseDate(item.releaseDate),
+                          ]
+                            .filter((part) => part.length > 0)
+                            .join(" · ")}
                         </ItemDescription>
                       </ItemContent>
                     </div>
@@ -491,12 +529,12 @@ export function WatchList({
                       {item.parts.length === 0 && !readOnly ? (
                         <div className="mt-3 flex justify-end">
                           <Button
-                            variant="default"
+                            variant={watched ? "neutral" : "default"}
                             size="sm"
-                            disabled={watched}
+                            aria-pressed={watched}
                             onClick={() => handleFinishItem(item.id)}
                           >
-                            Finished
+                            {watched ? "Unmark" : "Finished"}
                           </Button>
                         </div>
                       ) : null}
@@ -545,12 +583,12 @@ export function WatchList({
                                     <Button
                                       variant="neutral"
                                       size="sm"
-                                      disabled={partFinished}
+                                      aria-pressed={partFinished}
                                       onClick={() =>
                                         handleFinishPart(item, part.id)
                                       }
                                     >
-                                      Finished
+                                      {partFinished ? "Unmark" : "Finished"}
                                     </Button>
                                   </ItemActions>
                                 )}

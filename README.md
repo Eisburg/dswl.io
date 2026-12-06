@@ -1,4 +1,4 @@
-# Dead Simple Watch List
+# Dead Simple Watchlists
 
 dswl.io
 

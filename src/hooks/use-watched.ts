@@ -54,7 +54,7 @@ export function useWatched()
     })
   }, [])
 
-  const finishPart = useCallback((collectionId: string, partId: string) =>
+  const togglePart = useCallback((collectionId: string, partId: string) =>
   {
     setStore((current) =>
     {
@@ -63,7 +63,15 @@ export function useWatched()
         parts: [],
       }
       const partIds = new Set(currentCollection.parts)
-      partIds.add(partId)
+
+      if (partIds.has(partId))
+      {
+        partIds.delete(partId)
+      }
+      else
+      {
+        partIds.add(partId)
+      }
 
       const next = {
         ...current,
@@ -116,7 +124,7 @@ export function useWatched()
   return {
     store,
     toggleItem,
-    finishPart,
+    togglePart,
     clear,
     replaceCollection,
     watchedItemIds,

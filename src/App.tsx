@@ -44,7 +44,7 @@ export default function App()
   const {
     store,
     toggleItem,
-    finishPart,
+    togglePart,
     clear,
     replaceCollection,
     watchedItemIds,
@@ -69,7 +69,7 @@ export default function App()
   {
     document.title = collection
       ? `${collection.title} · dswl.io`
-      : "dswl.io · Dead Simple Watch List"
+      : "dswl.io · Dead Simple Watchlists"
     window.scrollTo(0, 0)
   }, [collectionId, collection])
 
@@ -123,7 +123,7 @@ export default function App()
         sort={sort}
         onSort={setSort}
         onFinishItem={(itemId) => toggleItem(collection.id, itemId)}
-        onFinishPart={(partId) => finishPart(collection.id, partId)}
+        onFinishPart={(partId) => togglePart(collection.id, partId)}
         readOnly={viewingShared}
         shareBanner={
           viewingShared ? "shared" : invalidShare ? "invalid" : null
@@ -161,6 +161,7 @@ export default function App()
       </div>
       <SiteFooter
         key={collection?.id ?? "home"}
+        showListsLink={Boolean(collectionId)}
         onClearChecks={
           collection && !viewingShared
             ? () => clear(collection.id)

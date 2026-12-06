@@ -9,7 +9,7 @@ export function SiteHeader({ listTitle }: SiteHeaderProps)
       <div className="mx-auto max-w-5xl px-4 py-3 sm:px-6 sm:py-4">
         <a href="#/" className="block min-w-0">
           <p className="font-heading text-3xl tracking-tight sm:text-4xl">
-            Dead Simple Watch List
+            Dead Simple {listTitle ? "Watchlist" : "Watchlists"}
           </p>
           {listTitle ? (
             <h1 className="mt-1 text-sm font-heading text-white/80 sm:text-base">
